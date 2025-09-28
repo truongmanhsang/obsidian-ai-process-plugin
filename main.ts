@@ -20,6 +20,11 @@ interface PluginSettings {
   scanFolderPath: string;
 }
 
+const getCurrentDate = () => {
+    const today = new Date();
+    return today.toISOString().split('T')[0];
+};
+
 const DEFAULT_SETTINGS: PluginSettings = {
   apiKey: "",
   model: "deepseek/deepseek-r1:free",
@@ -68,7 +73,7 @@ export default class RouterProcessPlugin extends Plugin {
 
     try {
       const response = await this.callOpenRouterAPI(origContent);
-      const newContent = response + "\n#processed";
+      const newContent = response + "\n\n#processed";
       view.editor.setValue(newContent);
       new Notice("Note processed successfully!");
     } catch (e) {
@@ -136,7 +141,7 @@ export default class RouterProcessPlugin extends Plugin {
         },
         {
           role: "user",
-          content: `${this.settings.userPrompt}\n\n${content}`,
+          content: `CURRENT_DATE in YYYY-MM-DD: "${getCurrentDate()}"\n\n${this.settings.userPrompt}\n\n${content}`,
         },
       ],
       temperature: this.settings.temperature || 0.1,
@@ -220,26 +225,38 @@ class RouterProcessSettingTab extends PluginSettingTab {
     new Setting(containerEl)
       .setName("System Prompt")
       .setDesc("System prompt sent with the API call")
-      .addText((text) =>
-        text
+      .addTextArea((textArea) =>
+        textArea
           .setPlaceholder("Enter system prompt")
           .setValue(this.plugin.settings.systemPrompt)
           .onChange(async (value) => {
             this.plugin.settings.systemPrompt = value;
             await this.plugin.saveSettings();
           })
+          .then(textArea => {
+            textArea.inputEl.rows = 6;
+            textArea.inputEl.style.width = "100%";
+            textArea.inputEl.style.resize = "vertical";
+            textArea.inputEl.style.fontFamily = "monospace";
+          })
       );
 
     new Setting(containerEl)
       .setName("User Prompt")
       .setDesc("User prompt sent with the API call")
-      .addText((text) =>
-        text
+      .addTextArea((textArea) =>
+        textArea
           .setPlaceholder("Enter user prompt")
           .setValue(this.plugin.settings.userPrompt)
           .onChange(async (value) => {
             this.plugin.settings.userPrompt = value;
             await this.plugin.saveSettings();
+          })
+          .then(textArea => {
+            textArea.inputEl.rows = 6;
+            textArea.inputEl.style.width = "100%";
+            textArea.inputEl.style.resize = "vertical";
+            textArea.inputEl.style.fontFamily = "monospace";
           })
       );
 
